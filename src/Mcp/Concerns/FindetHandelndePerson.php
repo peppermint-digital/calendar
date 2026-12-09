@@ -31,8 +31,10 @@ namespace Peppermint\Calendar\Mcp\Concerns;
  * installierbar bleiben. Also dieselben zwanzig Zeilen, und dafuer keine
  * Kette zwischen zwei Kernpaketen.
  *
- * Ohne Bruecke ist es die angemeldete Person. Beides abzufragen kostet nichts
- * und macht die Werkzeuge auch ohne Hub benutzbar.
+ * Ist jemand angemeldet, ist es diese Person — bei einem Aufruf aus dem Brain
+ * hat die Middleware der Bruecke sie schon aufgeloest (pm Bug #1350). Nur ohne
+ * Anmeldung wird ueber die Adresse nachgeschlagen. Beides abzufragen kostet
+ * nichts und macht die Werkzeuge auch ohne Hub benutzbar.
  */
 trait FindetHandelndePerson
 {
@@ -45,19 +47,51 @@ trait FindetHandelndePerson
      */
     protected function handelnde(): mixed
     {
-        if ($this->brueckeEingerichtet()) {
-            $adresse = ('\\Peppermint\\AiBrainBridge\\Facades\\AiBrain')::actingUserEmail();
+        // Wer angemeldet ist, IST die handelnde Person (pm Bug #1350).
+        //
+        // Bei einem Aufruf aus dem Brain hat die Middleware der Bruecke die
+        // Person schon aufgeloest und angemeldet — mit der Regel des
+        // Produkts, die auch eine abweichende AI-Brain-Adresse kennt. Bis
+        // hierher wurde danach noch einmal ueber `email` nachgeschlagen, und
+        // zwar mit der Adresse, mit der die Bruecke fuer diese Person
+        // AUFTRITT: bei einer verbundenen Person die Adresse dort. Weicht sie
+        // von der hiesigen ab, fand die Suche niemanden — „No acting
+        // person", obwohl die Person feststand.
+        //
+        // Ohne Anmeldung bleibt der Weg ueber die Adresse: Ein Auftrag im
+        // Hintergrund kann eine Person behaupten, ohne jemanden anzumelden.
+        $angemeldet = auth()->user();
 
-            if (is_string($adresse) && trim($adresse) !== '') {
-                $modell = (string) config('calendar.user_model');
-
-                return class_exists($modell)
-                    ? $modell::query()->where('email', trim($adresse))->first()
-                    : null;
-            }
+        if ($angemeldet !== null) {
+            return $angemeldet;
         }
 
-        return auth()->user();
+        if (! $this->brueckeEingerichtet()) {
+            return null;
+        }
+
+        $adresse = $this->adresseDerBruecke();
+
+        if (! is_string($adresse) || trim($adresse) === '') {
+            return null;
+        }
+
+        $modell = (string) config('calendar.user_model');
+
+        return class_exists($modell)
+            ? $modell::query()->where('email', trim($adresse))->first()
+            : null;
+    }
+
+    /**
+     * Die Adresse, mit der die Bruecke gerade fuer jemanden auftritt.
+     *
+     * Eigene Methode, damit die Tests dieses Pakets sie ersetzen koennen: Die
+     * Bruecke ist hier nur ein `suggest` (Regel 7) und in der Suite nicht da.
+     */
+    protected function adresseDerBruecke(): ?string
+    {
+        return ('\\Peppermint\\AiBrainBridge\\Facades\\AiBrain')::actingUserEmail();
     }
 
     /**
