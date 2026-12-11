@@ -318,8 +318,7 @@ class KalenderFreigabe
      * Prüfung längst eine Person kannte.
      *
      * Über die Wache und nicht über ein Produktmodell — das kennt dieses Paket
-     * nicht. Der Parameter ist derselbe wie bei
-     * {@see \Peppermint\Calendar\Sources\BrainCalendarSources}: Die Verwaltung
+     * nicht. Deshalb ist sie ein Parameter: Die Verwaltung
      * führt ihre Menschen auf einer anderen Wache als Manager und CRM, und das
      * war dort schon einmal der Unterschied zwischen einer Kopie und einem
      * Parameter.

@@ -58,8 +58,8 @@ class CalendarServiceProvider extends ServiceProvider
         | Ohne diese Bindung wuerde der Behaelter die Klasse selbst bauen und
         | den Vorgabewert `null` fuer `$guard` nehmen. Das stimmt in Manager
         | und CRM und ist in der Verwaltung falsch — sie fuehrt ihre Menschen
-        | auf einer anderen Wache. Genau dieser Unterschied war bei
-        | `BrainCalendarSources` schon einmal der Grund fuer eine dritte Kopie.
+        | auf einer anderen Wache. Genau dieser Unterschied war
+        | schon einmal der Grund fuer eine dritte Kopie.
         |
         | Ein Produkt traegt deshalb nur `BrainPrivateEventSource::class` in
         | `calendar.sources` ein und braucht keine Zeile Verdrahtung.
@@ -90,9 +90,8 @@ class CalendarServiceProvider extends ServiceProvider
         /*
         | Das Quellen-Register ist `scoped`, nicht `singleton` (Bug #1522).
         |
-        | Sein INHALT haengt an der angemeldeten Person: Manager, CRM und
-        | Verwaltung haengen per `extend()` die Kalender der anderen Systeme
-        | hinein (`BrainCalendarSources::build()`), und das fragt BEIM BAUEN
+        | Sein INHALT kann an der angemeldeten Person haengen: Ein Produkt
+        | haengt per `extend()` weitere Quellen hinein, und das fragt BEIM BAUEN
         | die Wache — ohne Person meldet es null Quellen, mit Person die, fuer
         | die DIESE Person freigeschaltet ist. Ein `singleton` frore diese
         | Antwort fuer die Lebenszeit des Behaelters ein. Unter FPM ist das eine

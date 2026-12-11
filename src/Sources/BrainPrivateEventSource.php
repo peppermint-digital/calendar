@@ -24,14 +24,11 @@ use Throwable;
  * Teilnehmer, Serie. Dafür führt `ExternalEvent::$url` hinüber, denn die Maske
  * der Nabe trägt Felder, die ein Produktkalender nicht kennt.
  *
- * ## Nicht zu verwechseln mit {@see BrainCalendarSources}
+ * ## Nur die Nabe, kein anderes Produkt
  *
- * Das sind zwei verschiedene Dinge, und die Verwechslung kostet Zeit:
- *
- * | | |
- * |---|---|
- * | `BrainCalendarSources` | die Kalender der anderen PRODUKTE, über das Fähigkeits-Register (`calendar.events.list`) |
- * | `BrainPrivateEventSource` | die privaten Termine der PERSON, aus der Nabe selbst (`list-calendar-bundle-tool`) |
+ * Geholt werden die privaten Termine der PERSON aus der Nabe selbst
+ * (`list-calendar-bundle-tool`). Die Kalender anderer PRODUKTE fragt dieses
+ * Paket seit dem 11.12.2026 nicht mehr ueber die Nabe ab (pm #11321).
  *
  * ## Warum sie im Paket liegt
  *

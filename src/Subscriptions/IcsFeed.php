@@ -44,15 +44,14 @@ use Throwable;
  *
  * | Gegenstelle | Weg |
  * |---|---|
- * | ein anderes Peppermint-PRODUKT | `AiBrain::gateway('<vorgang>', …, $slug)` |
+ * | ein anderes Peppermint-PRODUKT | direkt, ohne die Nabe |
  * | die NABE selbst (AI Brain) | `AiBrain::call('<werkzeug>')` — der Nabe-Zweig |
  * | **die Aussenwelt** (hier) | **direkt, wie hier** |
  *
  * Diese Klasse holt den ICS-Feed eines FREMDEN Anbieters — Google, Outlook,
  * ein Vereinskalender. Der Komm-Layer ist der Weg zwischen UNSEREN Systemen
  * (Produkt-Vertrag, Regel 2). Google steht in keinem Faehigkeits-Register,
- * kennt keinen Vorgangsnamen und hat keine Freigabe in
- * `comm_layer.gateway_grants`. Ein Umbau haette hier kein Ziel: Der Gateway
+ * kennt keinen Vorgangsnamen. Ein Umbau haette hier kein Ziel: Die Nabe
  * loest jedes Ziel ueber ein `ConnectedProduct` mit `mcp_url` auf, und ein
  * fremder Anbieter ist keines. Der Aufruf fiele mit `not_offered` aus — und
  * ein Abo, das deshalb leer zurueckkommt, laesst den Abgleich den ganzen
@@ -63,30 +62,13 @@ use Throwable;
  * den Komm-Layer, und zwar nicht aus Bequemlichkeit, sondern weil es dort
  * keinen Weg zu ihr gibt.
  *
- * ## Dass die NABE kein Gateway-Ziel ist, steht woertlich im Postfach-Paket
+ * ## Und die NABE wird mit `call()` gefragt
  *
- * Und zwar besser, als es hier noch einmal stuende — deshalb der Verweis statt
- * einer zweiten Fassung. `peppermint/mailbox`
- * `src/MailboxServiceProvider.php`, Methode `mitteRufen()`, Abschnitt
- * „`call()` und ausdruecklich NICHT der Gateway":
- *
- * > „Der Gateway leitet an ein angebundenes PRODUKT weiter. AI Brain ist
- * > keines — es ist die Nabe und steht in keinem Faehigkeits-Register.
- * > `gateway(..., 'ai-brain')` haette also nie ein Ziel gefunden, und der
- * > Ausfall waere als ‚Mitte nicht erreichbar' durchgegangen: Jede
- * > Zustaendigkeit haette gefehlt, ohne dass etwas bricht."
- *
- * Umgesetzt wird es in `peppermint/mailbox`
- * `src/Werkzeuge/BridgeWerkzeugquelle.php` als Verzweigung: Nabe → `call()`,
- * Produkt → `gateway()`. Die Pakete `inbox` und `notifications` machen es
- * gleich.
- *
- * **Warum das HIER steht, obwohl es die Aussenwelt betrifft:** Weil es die
- * zweite Haelfte derselben Frage ist. „Nicht ueber den Gateway" hat zwei
- * verschiedene Gruende — die Gegenstelle ist draussen (hier), oder sie ist die
- * Mitte selbst (dort). Wer nur den einen kennt, stellt beim naechsten Mal den
- * anderen falsch um. Gemessen am 12.11.2026: Von den drei Stellen, die ein
- * Auftrag als „Aussenwelt" fuehrte, waren ZWEI in Wahrheit die Nabe.
+ * AI Brain ist kein angebundenes Produkt, sondern die Nabe. Die Pakete
+ * `mailbox`, `inbox` und `notifications` fragen sie ueber `AiBrain::call()` —
+ * und andere Produkte gar nicht mehr ueber sie (pm #11321). Wer eine Stelle
+ * als „Aussenwelt" einordnet, prueft deshalb erst, ob sie nicht die Nabe ist:
+ * Gemessen am 12.11.2026 waren es von drei solchen Stellen zwei.
  *
  * ## Die drei Schwesterstellen — und KEINE zwei davon aus demselben Grund
  *

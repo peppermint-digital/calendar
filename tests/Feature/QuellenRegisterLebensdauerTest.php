@@ -11,10 +11,10 @@ use Peppermint\Calendar\Sources\EventSourceRegistry;
  * ## Was hier festgenagelt wird
  *
  * `EventSourceRegistry` war bis zum 19.11.2026 `singleton()` gebunden, und sein
- * INHALT haengt in drei Produkten an der angemeldeten Person: Manager, CRM und
- * Verwaltung haengen per `extend()` `BrainCalendarSources::build()` hinein, und
- * das fragt beim BAUEN die Wache — ohne Person null Quellen, mit Person die
- * Systeme, fuer die DIESE Person freigeschaltet ist. Unter FPM folgenlos, der
+ * INHALT kann an der angemeldeten Person haengen: Ein Produkt haengt per
+ * `extend()` weitere Quellen hinein, und das fragt beim BAUEN die Wache — ohne
+ * Person null Quellen, mit Person die Systeme, fuer die DIESE Person
+ * freigeschaltet ist. Unter FPM folgenlos, der
  * Behaelter entsteht je Anfrage neu. Unter Octane und im Warteschlangen-
  * Arbeiter lebt er Stunden:
  *
@@ -25,14 +25,9 @@ use Peppermint\Calendar\Sources\EventSourceRegistry;
  *
  * Beides lautlos. Dieselbe Fehlerform wie #1479 im Aufgaben-Paket.
  *
- * ## Warum hier `BrainCalendarSources` NICHT selbst eingehaengt wird
+ * ## Was eingehaengt wird
  *
- * Die Bruecke ist in dieser Suite nicht installiert (Regel 7 des Paketvertrags,
- * gegengeprueft in `BrainQuellenTest`), `build()` wirft dort also, bevor es die
- * Wache erreicht. Und eine Attrappe der Fassade unter dem echten Klassennamen
- * wuerde genau den Test kippen, der behauptet, dass es sie hier NICHT gibt.
- *
- * Eingehaengt wird deshalb, was die Produkte tun, in der Form, auf die es
+ * Was ein Produkt tut, in der Form, auf die es
  * ankommt: ein `extend()`, das beim Bauen die Wache fragt und je Person
  * andere Quellen meldet (`lebensdauerEinhaengen()`). Der Fehler sitzt in der
  * BINDUNG, nicht im Einhaenger — jeder Einhaenger mit dieser Form legt ihn frei.
@@ -79,7 +74,7 @@ function lebensdauerQuelle(string $schluessel): EventSource
 /**
  * Haengt ein, was ein Produkt einhaengt: beim BAUEN die Wache fragen.
  *
- * Wie `BrainCalendarSources::build()`: ohne Person nichts, mit Person die
+ * Ohne Person nichts, mit Person die
  * Systeme, fuer die sie freigeschaltet ist — Person 1 fuer CRM und Manager,
  * Person 2 fuer die Verwaltung. Gezaehlt wird, wie oft gebaut wird; das ist
  * der Netzaufruf, den der echte Einhaenger an dieser Stelle kostet.

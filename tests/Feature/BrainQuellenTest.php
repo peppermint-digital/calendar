@@ -2,23 +2,14 @@
 
 use Peppermint\Calendar\Categories\BrainCategorySource;
 use Peppermint\Calendar\Exceptions\BrainBridgeMissing;
-use Peppermint\Calendar\Sources\BrainCalendarSources;
 
 /**
- * Die beiden Brain-Quellen, die bis zum 20.10.2026 in jedem Produkt lagen.
+ * Die Kategorienquelle aus der Nabe.
  *
- * ## Was hier geprüft wird, und was nicht
- *
- * Nicht der Komm-Layer — der gehört der Brücke, und sie ist hier nicht
- * installiert. Geprüft wird genau das, was das Paket selbst verantwortet:
- *
- *   - Fehlt die Brücke, kommt eine Meldung, die sagt WAS fehlt, statt eines
- *     `Class not found` aus der Tiefe einer Quelle.
- *   - Die Wache ist ein Parameter, keine dritte Fassung der Klasse.
- *
- * Der zweite Punkt ist der Grund, warum die Klasse überhaupt ins Paket konnte:
- * Gemessen am Code ohne Kommentare unterschieden sich die drei Produktfassungen
- * in **einer** Zeile — `Auth::guest()` gegen `Auth::guard('web')->guest()`.
+ * Nicht der Komm-Layer wird hier geprüft — der gehört der Brücke, und sie ist
+ * hier nicht installiert —, sondern was das Paket selbst verantwortet: Fehlt
+ * die Brücke, kommt eine Meldung, die sagt WAS fehlt, statt eines
+ * `Class not found` aus der Tiefe einer Quelle.
  */
 it('nennt die fehlende Bruecke beim Namen, statt an einer Klasse zu scheitern', function () {
     // Gegenprobe zur Probe: Die Bruecke ist in dieser Suite wirklich nicht da.
@@ -26,9 +17,6 @@ it('nennt die fehlende Bruecke beim Namen, statt an einer Klasse zu scheitern', 
     expect(class_exists('\\Peppermint\\AiBrainBridge\\Facades\\AiBrain'))->toBeFalse();
 
     expect(fn () => (new BrainCategorySource)())
-        ->toThrow(BrainBridgeMissing::class);
-
-    expect(fn () => (new BrainCalendarSources)->build())
         ->toThrow(BrainBridgeMissing::class);
 });
 
@@ -45,31 +33,6 @@ it('sagt in der Meldung, welches Paket fehlt und was die Alternative ist', funct
             ->toContain('peppermint/ai-brain-bridge')
             ->toContain('config/calendar.php');
     }
-
-    try {
-        (new BrainCalendarSources)->build();
-        $this->fail('Es haette werfen muessen.');
-    } catch (BrainBridgeMissing $fehler) {
-        expect($fehler->getMessage())
-            ->toContain('peppermint/ai-brain-bridge')
-            ->toContain('calendar.sources');
-    }
-});
-
-/**
- * Die Wache ist der einzige Unterschied, den die drei Produktfassungen hatten.
- * Dass sie als Parameter durchgeht, ist deshalb die Bedingung dafür, dass es
- * EINE Klasse bleiben darf.
- */
-it('nimmt die Wache als Parameter', function () {
-    $ohne = new BrainCalendarSources;
-    $mit = new BrainCalendarSources('web');
-
-    // Beide scheitern hier an der fehlenden Bruecke — der Punkt ist, dass der
-    // Parameter ueberhaupt angenommen wird und nicht eine zweite Klasse
-    // braucht.
-    expect(fn () => $ohne->build())->toThrow(BrainBridgeMissing::class);
-    expect(fn () => $mit->build())->toThrow(BrainBridgeMissing::class);
 });
 
 /**

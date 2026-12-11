@@ -11,9 +11,7 @@ namespace Peppermint\Calendar\Sources;
  * Die Mechanik, aus einem fremden Kalender Termine zu machen, ist in jeder
  * Anwendung dieselbe: fragen, abbilden, Fehlschlaege unterscheiden, die Person
  * aufloesen. Der WEG dorthin ist es nicht — AI Brain ruft seine angebundenen
- * Produkte ueber den eigenen Gateway, ein Produkt ruft ueber die Bridge
- * (`AiBrain::gateway(...)`), und wer beides nicht hat, ruft irgendetwas
- * Drittes.
+ * Produkte ueber den eigenen Gateway, ein Produkt ruft das andere direkt.
  *
  * Steckte der Weg in der Quelle, gaebe es die Quelle zweimal. Steckten die
  * Typen des Brains im Paket (`ConnectedProduct`, `ProductGateway`), traege

@@ -83,9 +83,9 @@ return [
         | Die Wache, auf der die Person angemeldet ist.
         |
         | `null` heisst „die Vorgabe-Wache". Die Verwaltung fuehrt ihre
-        | Menschen auf einer anderen — genau dieser Unterschied war bei
-        | `BrainCalendarSources` schon einmal der Grund fuer eine dritte
-        | Kopie, und er ist jetzt ein Parameter.
+        | Menschen auf einer anderen — genau dieser Unterschied war
+        | schon einmal der Grund fuer eine dritte Kopie, und er ist jetzt ein
+        | Parameter.
         */
         'guard' => env('CALENDAR_BRAIN_PRIVATE_EVENTS_GUARD'),
     ],
