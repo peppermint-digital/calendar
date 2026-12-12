@@ -1677,6 +1677,26 @@ A subscribed event is skipped when the same person has an own upcoming event
 with the same source UID, or with the same title starting within one minute.
 The own event wins: only it has attendees, an RSVP and somewhere to jump to.
 
+"Own" means `calendar.event_model` of this system — and, if the product hands
+them in, events it owns elsewhere. In AI Brain the subscriptions live there but
+the internal meetings live in the Manager, which reminds about them itself; a
+Manager meeting also shows up in the attendees' Outlook feed. Bind
+`WeitereEigeneTermine` and its upcoming events take part in the same rule:
+
+```php
+$this->app->bind(WeitereEigeneTermine::class, fn () => new class implements WeitereEigeneTermine {
+    public function kommende(): iterable
+    {
+        // e.g. from the Manager source: every participant, as a local user id
+        yield ['personen' => [7, 9], 'uid' => 'abc', 'title' => 'Jour Fixe', 'starts_at' => $start];
+    }
+});
+```
+
+It is asked once per run. If it throws, the run stops and existing reminders
+stay as they are; if it returns nothing, the run goes on without those events.
+Without a binding nothing changes.
+
 ### Floating times
 
 `DTSTART:20261030T140000` carries neither `Z` nor `TZID`. In iCalendar that is

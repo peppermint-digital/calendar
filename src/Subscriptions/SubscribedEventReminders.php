@@ -42,6 +42,10 @@ use Peppermint\Reminders\Abgleich\ErinnerungsAnlass;
  *   Termins), ODER
  * - denselben Titel hat und innerhalb von EINER MINUTE beginnt.
  *
+ * „Eigen" ist ein Termin aus `calendar.event_model` — und, wenn das Produkt
+ * sie hereinreicht, einer aus einem anderen Produkt ({@see WeitereEigeneTermine}):
+ * In AI Brain liegen die Besprechungen im Manager.
+ *
  * Der eigene gewinnt, und das ist nicht Willkuer: Nur er hat Teilnehmer, eine
  * Zusage und ein Sprungziel. Der Abo-Termin ist die Kopie.
  *
@@ -70,7 +74,14 @@ class SubscribedEventReminders implements ErinnerungsAnlass
      */
     private ?array $eigene = null;
 
-    public function __construct(private readonly ReminderLead $vorlauf) {}
+    public function __construct(
+        private readonly ReminderLead $vorlauf,
+        /**
+         * Eigene Termine aus anderen Produkten, die das Produkt hereinreicht
+         * ({@see WeitereEigeneTermine}). Ohne Bindung nur die eigene Tabelle.
+         */
+        private readonly ?WeitereEigeneTermine $weitere = null,
+    ) {}
 
     /** @return array<int, string> */
     public function quellen(): array
@@ -225,24 +236,54 @@ class SubscribedEventReminders implements ErinnerungsAnlass
                         ? $start->getTimestamp()
                         : strtotime((string) $start);
 
-                    $kennung = (string) ($termin->field('uid') ?? '');
-                    $titel = $this->normal((string) $termin->field('title'));
-
                     // Fuer JEDE beteiligte Person — Eigner und Teilnehmer.
                     // Chris sieht einen Termin, den Volker angelegt hat, in
                     // seinem Outlook; die Doppelung entsteht also bei ihm, und
                     // nicht beim Eigner.
-                    foreach ($this->beteiligte($termin) as $person) {
-                        if ($kennung !== '') {
-                            $this->eigene[$person]['uid'][$kennung] = true;
-                        }
-
-                        $this->eigene[$person]['zeit'][intdiv($sekunde, 60)][$titel][] = $sekunde;
-                    }
+                    $this->merken(
+                        $this->beteiligte($termin),
+                        (string) ($termin->field('uid') ?? ''),
+                        (string) $termin->field('title'),
+                        $sekunde,
+                    );
                 }
             });
 
+        // Was das Produkt aus anderen Produkten hereinreicht — einmal je Lauf.
+        foreach ($this->weitere?->kommende() ?? [] as $termin) {
+            $start = $termin['starts_at'] ?? null;
+
+            if (! $start instanceof \DateTimeInterface) {
+                continue;
+            }
+
+            $this->merken(
+                array_values(array_unique(array_map('intval', (array) ($termin['personen'] ?? [])))),
+                (string) ($termin['uid'] ?? ''),
+                (string) ($termin['title'] ?? ''),
+                $start->getTimestamp(),
+            );
+        }
+
         return $this->eigene;
+    }
+
+    /**
+     * Einen eigenen Termin fuer jede beteiligte Person vormerken.
+     *
+     * @param  array<int, int>  $personen
+     */
+    private function merken(array $personen, string $kennung, string $titel, int $sekunde): void
+    {
+        $titel = $this->normal($titel);
+
+        foreach ($personen as $person) {
+            if ($kennung !== '') {
+                $this->eigene[$person]['uid'][$kennung] = true;
+            }
+
+            $this->eigene[$person]['zeit'][intdiv($sekunde, 60)][$titel][] = $sekunde;
+        }
     }
 
     /**
