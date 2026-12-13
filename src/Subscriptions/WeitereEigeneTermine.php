@@ -20,6 +20,11 @@ use DateTimeInterface;
  * Manager-Quelle der `EventSourceRegistry`). Ohne Bindung bleibt die Regel,
  * wie sie war.
  *
+ * Bringt ein Termin sein Ende mit (`ends_at`), vergleicht die Regel ihn
+ * zusätzlich ohne Titel: gleiche Person, Start UND Ende je innerhalb einer
+ * Minute, nicht ganztags (`all_day`). Begründung und Messung stehen an
+ * {@see SubscribedEventReminders}. Ohne `ends_at` bleibt es beim Titel.
+ *
  * Gefragt wird einmal je Lauf. Wirft die Umsetzung, bricht der Lauf ab und
  * die vorhandenen Erinnerungen bleiben, wie sie sind; liefert sie nichts,
  * laeuft er ohne die fremden Termine. Was davon richtig ist, wenn die andere
@@ -31,7 +36,7 @@ interface WeitereEigeneTermine
      * Die kommenden Termine, je mit allen beteiligten Personen (Eigner und
      * Teilnehmer, als Nutzerkennung DIESES Systems).
      *
-     * @return iterable<array{personen: array<int, int|string>, title: string, starts_at: DateTimeInterface, uid?: string|null}>
+     * @return iterable<array{personen: array<int, int|string>, title: string, starts_at: DateTimeInterface, ends_at?: DateTimeInterface|null, all_day?: bool, uid?: string|null}>
      */
     public function kommende(): iterable;
 }

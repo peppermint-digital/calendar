@@ -46,6 +46,23 @@ use Peppermint\Reminders\Abgleich\ErinnerungsAnlass;
  * sie hereinreicht, einer aus einem anderen Produkt ({@see WeitereEigeneTermine}):
  * In AI Brain liegen die Besprechungen im Manager.
  *
+ * ## Start UND Ende, ohne Titel — nur für hereingereichte Termine mit Ende
+ *
+ * Ergänzt am 13.12.2026 (Bug #1081). Bringt ein hereingereichter Termin sein
+ * Ende mit (`ends_at`), gilt zusätzlich: Ein Abo-Termin derselben Person, der
+ * innerhalb einer Minute beginnt UND endet, wird nicht erinnert, gleich wie er
+ * heißt. Grund: Eine Manager-Besprechung kommt nicht per Einladung ins
+ * Outlook der Internen, und keine Kennung überlebt den Weg. Steht sie trotzdem
+ * dort, dann oft unter anderem Titel.
+ *
+ * Gemessen in AI Brain (120 Tage, 2 Personen): 31 Abo-Termine begannen zur
+ * selben Minute wie ein Manager-Termin mit anderem Titel. 13 endeten auch
+ * gleich, 18 hatten eine andere Dauer. Ein Vergleich nur über den Start hätte
+ * die 18 mit geschluckt, und Outlook führt selbst oft zwei Termine zur selben
+ * Minute. Ganztagstermine bleiben außen vor: Dort sagt die Zeit nichts.
+ *
+ * Ohne `ends_at` und für die eigene Tabelle bleibt es beim Titel.
+ *
  * Der eigene gewinnt, und das ist nicht Willkuer: Nur er hat Teilnehmer, eine
  * Zusage und ein Sprungziel. Der Abo-Termin ist die Kopie.
  *
@@ -65,7 +82,8 @@ class SubscribedEventReminders implements ErinnerungsAnlass
     /**
      * Die eigenen kommenden Termine je Person — einmal je Lauf geladen.
      *
-     * Aufbau: `[person => ['uid' => [kennung => true], 'zeit' => [minute => [titel => [zeitstempel]]]]]`.
+     * Aufbau: `[person => ['uid' => [kennung => true], 'zeit' => [minute => [titel => [zeitstempel]]],
+     * 'spanne' => [minute => [[start, ende]]]]]`. `spanne` nur für hereingereichte Termine mit Ende.
      *
      * `null` heisst „noch nicht geladen" und ist deshalb nicht dasselbe wie
      * eine leere Liste.
@@ -198,6 +216,31 @@ class SubscribedEventReminders implements ErinnerungsAnlass
             }
         }
 
+        return $this->gleicheSpanne($aboTermin, $eigene['spanne'] ?? [], $minute, $sekunde);
+    }
+
+    /**
+     * Beginnt UND endet der Abo-Termin innerhalb einer Minute wie ein
+     * hereingereichter Termin mit Ende? Titel egal, Ganztagstermine nie.
+     *
+     * @param  array<int, array<int, array{0: int, 1: int}>>  $spannen
+     */
+    private function gleicheSpanne(Model $aboTermin, array $spannen, int $minute, int $sekunde): bool
+    {
+        if ($spannen === [] || (bool) $aboTermin->all_day || $aboTermin->end_datetime === null) {
+            return false;
+        }
+
+        $ende = $aboTermin->end_datetime->getTimestamp();
+
+        foreach ([$minute - 1, $minute, $minute + 1] as $eimer) {
+            foreach ($spannen[$eimer] ?? [] as [$eigenerStart, $eigenesEnde]) {
+                if (abs($eigenerStart - $sekunde) <= 60 && abs($eigenesEnde - $ende) <= 60) {
+                    return true;
+                }
+            }
+        }
+
         return false;
     }
 
@@ -257,12 +300,23 @@ class SubscribedEventReminders implements ErinnerungsAnlass
                 continue;
             }
 
+            $personen = array_values(array_unique(array_map('intval', (array) ($termin['personen'] ?? []))));
+
             $this->merken(
-                array_values(array_unique(array_map('intval', (array) ($termin['personen'] ?? [])))),
+                $personen,
                 (string) ($termin['uid'] ?? ''),
                 (string) ($termin['title'] ?? ''),
                 $start->getTimestamp(),
             );
+
+            // Start UND Ende, ohne Titel: nur mit Ende und nicht ganztags.
+            $ende = $termin['ends_at'] ?? null;
+
+            if ($ende instanceof \DateTimeInterface && ! (bool) ($termin['all_day'] ?? false)) {
+                foreach ($personen as $person) {
+                    $this->eigene[$person]['spanne'][intdiv($start->getTimestamp(), 60)][] = [$start->getTimestamp(), $ende->getTimestamp()];
+                }
+            }
         }
 
         return $this->eigene;
